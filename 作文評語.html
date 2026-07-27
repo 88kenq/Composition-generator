@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>作文批改優點評語產生器</title>
+    <style>
+        :root {
+            /* 可愛系馬卡龍配色 */
+            --bg-color: #fff0f3;
+            --bg-gradient: linear-gradient(135deg, #fff0f3 0%, #ffe5ec 50%, #f0ef3c15 100%);
+            --card-bg: #ffffff;
+            --accent-color: #ff8fa3;
+            --accent-hover: #ff758f;
+            --secondary-accent: #ffb703;
+            --secondary-hover: #fb8500;
+            --green-accent: #80ed99;
+            --text-main: #594157;
+            --text-sub: #8d798e;
+            --border-color: #ffccd5;
+            --highlight-bg: #fff5f7;
+            --footer-bg: #ffe0e9;
+            --footer-text: #72515e;
+            --card-shadow: 0 8px 20px rgba(255, 182, 193, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Mplus 1p", "Comic Sans MS", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0 10px 0;
+        }
+
+        header h1 {
+            font-size: 2.1rem;
+            color: #ff4d6d;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0px #ffffff, 4px 4px 0px #ffccd5;
+            letter-spacing: 1px;
+            display: inline-block;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        header p {
+            color: var(--text-sub);
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+
+        /* 選擇要包含的評語面向 */
+        .category-selector {
+            background: var(--card-bg);
+            padding: 20px 22px;
+            border-radius: 20px;
+            border: 3px solid var(--border-color);
+            box-shadow: var(--card-shadow);
+        }
+
+        .category-selector h3 {
+            font-size: 1.05rem;
+            margin-bottom: 14px;
+            color: #ff4d6d;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            background: #fff0f3;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 2px solid transparent;
+            transition: all 0.25s ease;
+        }
+
+        .checkbox-label:hover {
+            background: #ffe5ec;
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            accent-color: #ff4d6d;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* 面向卡片展示區 */
+        .cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .aspect-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 3px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.2s ease;
+        }
+
+        .aspect-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed #ffccd5;
+            padding-bottom: 10px;
+        }
+
+        .card-title {
+            font-weight: 700;
+            color: #ff4d6d;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1.05rem;
+        }
+
+        .card-content {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            text-align: center;
+            padding: 12px 0;
+            color: #594157;
+            font-weight: 600;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: center;
+        }
+
+        /* 可愛圓潤按鈕樣式 */
+        .btn {
+            background: #fff;
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn:hover {
+            transform: scale(1.05) rotate(-1deg);
+            box-shadow: 0 6px 12px rgba(255, 143, 163, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff8fa3, #ff4d6d);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #ff758f, #c9184a);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffc6ff, #bdb2ff);
+            color: #4a3e6d;
+            border: none;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #b8c0ff, #a0c4ff);
+        }
+
+        /* 整合評語區 */
+        .integrated-section {
+            background: #ffffff;
+            border: 3px dashed #ff758f;
+            border-radius: 20px;
+            padding: 22px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: var(--card-shadow);
+            position: relative;
+        }
+
+        .integrated-section::before {
+            content: "💖";
+            position: absolute;
+            top: -14px;
+            left: 20px;
+            background: #fff;
+            padding: 0 6px;
+            font-size: 1.2rem;
+        }
+
+        .integrated-title {
+            color: #ff4d6d;
+            font-size: 1.15rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .integrated-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #594157;
+            font-weight: 600;
+            min-height: 60px;
+            word-break: break-all;
+            background: #fff0f3;
+            padding: 15px;
+            border-radius: 14px;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+
+        /* 頁尾署名標籤 */
+        footer {
+            margin-top: 20px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .footer-badge {
+            background-color: var(--footer-bg);
+            color: var(--footer-text);
+            padding: 10px 26px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid #ffccd5;
+            box-shadow: 0 4px 12px rgba(255, 182, 193, 0.4);
+            letter-spacing: 0.3px;
+        }
+
+        /* 可愛提示框 Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #ff4d6d;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            box-shadow: 0 6px 15px rgba(255, 77, 109, 0.4);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>🎀 作文批改「優點評語」產生器 🌸</h1>
+            <p>✨ 100條細目分類評語．點擊按鈕隨機換句與自動整合 ✨</p>
+        </header>
+
+        <!-- 面向選擇區（核取方塊） -->
+        <div class="category-selector">
+            <h3>🌷 選擇要包含的評語面向：</h3>
+            <div class="checkbox-group" id="checkboxGroup"></div>
+        </div>
+
+        <!-- 面向卡片展示區 -->
+        <div class="cards-container" id="cardsContainer"></div>
+
+        <!-- 整合評語區 -->
+        <div class="integrated-section">
+            <div class="integrated-title">
+                🔗 整合評語區
+            </div>
+            <div class="integrated-text" id="integratedText">
+                請勾選上方面向以產生整合評語...
+            </div>
+            <div>
+                <button class="btn btn-secondary" onclick="copyIntegratedText()">📋 複製整合評語</button>
+            </div>
+        </div>
+
+        <!-- 操作按鈕區 -->
+        <div class="action-bar">
+            <button class="btn btn-primary" onclick="randomizeAll()">🎲 全部換一句</button>
+            <button class="btn" onclick="copyAllIndividual()">📑 複製各分項評語</button>
+        </div>
+
+        <!-- 頁尾署名標籤 -->
+        <footer>
+            <div class="footer-badge">
+                🎨 Design by spppps@go.edu.tw
+            </div>
+        </footer>
+    </div>
+
+    <div class="toast" id="toast">✨ 已成功複製到剪貼簿！</div>
+
+    <script>
+        const rawCommentsData = [
+            {
+                id: 1,
+                title: "1. 題眼範圍",
+                comments: [
+                    "確立題眼，掌握住重點及方向性。",
+                    "緊扣題眼，文章陳述完整。",
+                    "文旨題意確定，內容合宜。",
+                    "題眼明確，敘述主旨具體詳實。",
+                    "單（雙、三）題眼均能均衡描寫，重心穩固。",
+                    "能掌握重心及主題，內容探討平順。",
+                    "明白寫作方向，探討範圍也能確立。",
+                    "抓住顯題題眼，生動又有創意。",
+                    "隱題重心內容條理清楚，道理說明完整。",
+                    "擴寫完整又深入，題眼及顯（隱）題拿捏得恰到好處。"
+                ]
+            },
+            {
+                id: 2,
+                title: "2. 體裁與記敘/說明",
+                comments: [
+                    "切合題意，文體選擇正確。",
+                    "詞句和文體相稱，內容搭配適宜。",
+                    "體裁掌握得很好，也符合文體架構。",
+                    "格式書寫正確。",
+                    "架構安排及內容搭配得很好。",
+                    "記敘文書寫通順。",
+                    "人時事物地交代清楚。",
+                    "觀察細膩感情豐富。",
+                    "事理論述生動。",
+                    "事例清楚且有說服力。",
+                    "論說文事例分明，讓人易懂。",
+                    "詩歌架構安排妥切，分行敘述有美感。",
+                    "應用文格式清楚又明白，搭配修辭很不錯。"
+                ]
+            },
+            {
+                id: 3,
+                title: "3. 寬窄題",
+                comments: [
+                    "能區分詳寫和略寫。",
+                    "瑣碎的事情，忽略合宜。",
+                    "重點材料能突出出來。",
+                    "寬題會選用窄題主題來清楚敘述。",
+                    "窄題能用寬題的擴寫主題來清楚敘述。"
+                ]
+            },
+            {
+                id: 4,
+                title: "4. 主旨綱要",
+                comments: [
+                    "能闡述說明文章的主旨、綱要。",
+                    "有組織的書寫，綱要也有連貫性及一致性。",
+                    "主旨綱要內容書寫合宜，重心拿捏得相當好。",
+                    "題目及主旨選取材料適當。",
+                    "立論明確，且綱要方向也配合妥切。",
+                    "題旨深入且有趣味。",
+                    "綱要環環相扣，主旨清楚呈現。",
+                    "綱要配合主旨完整性十足。",
+                    "文章架構清楚，層次及內容深度也掌握得非常好。",
+                    "強而有力的修飾主旨（綱要），內容很生動。"
+                ]
+            },
+            {
+                id: 5,
+                title: "5. 段落佈局",
+                comments: [
+                    "佈局：開頭、正文、結尾，安排得很有一套。",
+                    "重心十足且段落連貫，呼應得不錯。",
+                    "內容恰當，深度夠。",
+                    "平鋪直敘，情意安排適當。",
+                    "資料有系統，文章結構完整。",
+                    "段落分明，前後呼應連貫。",
+                    "能運用適當的連接詞聯貫。",
+                    "架構掌握得很好，詞句流暢通順。",
+                    "取材創意十足。",
+                    "鳳頭非常生動吸引人。",
+                    "象肚內容合宜且深入。",
+                    "豹尾有力，讓人讚佩。",
+                    "佈局有創意，加油添醋精采。",
+                    "各段落字、行數安排妥切。",
+                    "條敘達多且內容完整。"
+                ]
+            },
+            {
+                id: 6,
+                title: "6. 成語佳句與事例",
+                comments: [
+                    "引用合宜。",
+                    "詞句意思深且有意義，且內容配合得不錯。",
+                    "引用詞句適切也不會太過深奧艱澀，讓人疑惑。",
+                    "引用故事範例佳，而且有說服力。",
+                    "事例細膩度及深度夠。",
+                    "事例說明有感情及同理心。",
+                    "能適切的引語，美化了文章。"
+                ]
+            },
+            {
+                id: 7,
+                title: "7. 修辭學與句型應用",
+                comments: [
+                    "修辭學手法認識深入，引用正確。",
+                    "修辭技巧依據實際狀況融入，美化了文章。",
+                    "感官修辭細膩且情感豐富。",
+                    "活用修辭，內容表達具體明確。",
+                    "對話安排活潑，顯得得體。",
+                    "修辭描繪細膩，相當有創思。",
+                    "各段落適度加入修辭，強化出重點。",
+                    "關聯詞应用好，且有效運用各種句型。",
+                    "詞句白話易懂，且美詞佳句襯托得相當美。",
+                    "形容詞表達契合題意，重點呈現得相當深入。"
+                ]
+            },
+            {
+                id: 8,
+                title: "8. 文字詞句與標點",
+                comments: [
+                    "句子整齊且有順暢度。",
+                    "語句不會重複出現。",
+                    "句子長度適合且標點應用合宜。",
+                    "文字深淺度適中，生活化且趣味十足。",
+                    "下句接上句，很流暢。",
+                    "前後句，斷句清楚明確。",
+                    "用詞適當、詞通意達。",
+                    "標點符號認識夠，不會誤用。",
+                    "標點符號配合文章書寫合宜。",
+                    "沒有冗詞贅句，文句也整齊。",
+                    "不會塗塗改改，字寫得很漂亮。",
+                    "字體工整，讓人稱讚。",
+                    "字體大小剛好。",
+                    "筆色合乎視覺舒服度。",
+                    "不會夾雜過多現代化文字電腦語言。",
+                    "沒有寫錯字、別字、簡體字。",
+                    "不會使用太多注音，認字能力佳。",
+                    "文詞敘述輕鬆活潑。",
+                    "文字詞句段落適切，說明也詳細。",
+                    "文字、詞性及標點符號搭配良好，讓人感動。"
+                ]
+            },
+            {
+                id: 9,
+                title: "9. 思想觀念及其他",
+                comments: [
+                    "思想有正面觀，且不做作。",
+                    "不會有社會化，不良觀點。",
+                    "客觀敘述，有公平性。",
+                    "能根據事實下斷語。",
+                    "潤飾謙虛，不會誇大其辭。",
+                    "作文真誠的呈現，不會吹噓渲染。",
+                    "遣詞造句有正向的鼓舞作用。",
+                    "自然科學概念正確，有說服力。",
+                    "道理清楚明白，事例分明。",
+                    "內容精采，充滿關懷與愛心，讓人敬佩。"
+                ]
+            }
+        ];
+
+        // 自動過濾單句結尾標點的工具函式
+        function trimPunctuation(str) {
+            return str.replace(/[。，,.]+\s*$/, '');
+        }
+
+        const commentsData = rawCommentsData.map(item => ({
+            ...item,
+            comments: item.comments.map(trimPunctuation)
+        }));
+
+        // 預設全不勾選 (enabled: false)
+        let currentState = commentsData.map(item => ({
+            id: item.id,
+            enabled: false,
+            currentIndex: 0
+        }));
+
+        function init() {
+            renderCheckboxes();
+            renderCards();
+            generateIntegrated();
+        }
+
+        function renderCheckboxes() {
+            const container = document.getElementById('checkboxGroup');
+            container.innerHTML = commentsData.map(item => {
+                const state = currentState.find(s => s.id === item.id);
+                return `
+                    <label class="checkbox-label">
+                        <input type="checkbox" ${state.enabled ? 'checked' : ''} onchange="toggleCategory(${item.id})">
+                        ${item.title}
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function renderCards() {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = commentsData.map(item => {
+                const state = currentState.find(s => s.id === item.id);
+                if (!state.enabled) return '';
+
+                const currentText = item.comments[state.currentIndex];
+                return `
+                    <div class="aspect-card" id="card-${item.id}">
+                        <div class="card-header">
+                            <div class="card-title">📌 ${item.title}</div>
+                        </div>
+                        <div class="card-content">
+                            「${currentText}。」
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn" onclick="changeSingleComment(${item.id})">🎲 換一句</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleCategory(id) {
+            const state = currentState.find(s => s.id === id);
+            state.enabled = !state.enabled;
+            renderCards();
+            generateIntegrated();
+        }
+
+        function changeSingleComment(id) {
+            const item = commentsData.find(d => d.id === id);
+            const state = currentState.find(s => s.id === id);
+            
+            let newIndex;
+            do {
+                newIndex = Math.floor(Math.random() * item.comments.length);
+            } while (newIndex === state.currentIndex && item.comments.length > 1);
+
+            state.currentIndex = newIndex;
+            renderCards();
+            generateIntegrated();
+        }
+
+        function randomizeAll() {
+            currentState.forEach(state => {
+                if (state.enabled) {
+                    const item = commentsData.find(d => d.id === state.id);
+                    state.currentIndex = Math.floor(Math.random() * item.comments.length);
+                }
+            });
+            renderCards();
+            generateIntegrated();
+        }
+
+        function generateIntegrated() {
+            const activeComments = [];
+            currentState.forEach(state => {
+                if (state.enabled) {
+                    const item = commentsData.find(d => d.id === state.id);
+                    activeComments.push(item.comments[state.currentIndex]);
+                }
+            });
+
+            if (activeComments.length === 0) {
+                document.getElementById('integratedText').innerText = "請勾選上方面向以產生整合評語...";
+                return;
+            }
+
+            let text = activeComments.join("，") + "。";
+            document.getElementById('integratedText').innerText = text;
+        }
+
+        function copyIntegratedText() {
+            const activeComments = currentState.filter(s => s.enabled);
+            if (activeComments.length === 0) {
+                showToast("🌸 無可複製的評語，請先勾選面向喔！");
+                return;
+            }
+            const text = document.getElementById('integratedText').innerText;
+            copyToClipboard(text);
+        }
+
+        function copyAllIndividual() {
+            const lines = [];
+            currentState.forEach(state => {
+                if (state.enabled) {
+                    const item = commentsData.find(d => d.id === state.id);
+                    lines.push(item.title + '：' + item.comments[state.currentIndex] + '。');
+                }
+            });
+
+            if (lines.length === 0) {
+                showToast("🌸 無可複製的評語，請先勾選面向喔！");
+                return;
+            }
+
+            copyToClipboard(lines.join("\n"));
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("✨ 已成功複製到剪貼簿！");
+            }).catch(err => {
+                showToast("複製失敗，請手動複製");
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
